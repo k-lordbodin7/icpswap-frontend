@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { usePoolTransactions } from "hooks/info/usePoolTransactions";
+import { usePoolTransactions } from "@icpswap/hooks";
 import Transaction from "./Transactions";
 
 export default function PoolTransactions({ canisterId }: { canisterId: string }) {
