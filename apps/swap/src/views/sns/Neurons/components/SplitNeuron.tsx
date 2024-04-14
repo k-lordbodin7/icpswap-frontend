@@ -67,7 +67,8 @@ export function SplitNeuron({
         openTip(t`Split successfully`, TIP_SUCCESS);
         if (onSplitSuccess) onSplitSuccess();
       } else {
-        openTip(split_neuron_error.error_message, TIP_ERROR);
+        const message = split_neuron_error.error_message;
+        openTip(message !== "" ? message : t`Failed to split`, TIP_ERROR);
       }
     } else {
       openTip(message ?? t`Failed to split`, TIP_ERROR);
@@ -110,6 +111,19 @@ export function SplitNeuron({
     !new BigNumber(amount).minus(parseTokenAmount(token.transFee, token.decimals)).isGreaterThan(0)
   )
     error = t`Must be greater than trans fee`;
+
+  if (
+    amount &&
+    token &&
+    neuron_minimum_stake &&
+    !formatTokenAmount(amount, token.decimals)
+      .minus(token.transFee.toString())
+      .isGreaterThan(neuron_minimum_stake?.toString())
+  )
+    error = t`Amount must be greater than ${parseTokenAmount(
+      neuron_minimum_stake + token.transFee,
+      token.decimals,
+    ).toFormat()} ${token.symbol}`;
 
   return (
     <>

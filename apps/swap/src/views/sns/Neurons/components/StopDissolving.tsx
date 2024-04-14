@@ -33,7 +33,8 @@ export function StopDissolving({ onStopSuccess, governance_id, neuron_id }: Stop
         openTip(t`Stop dissolving successfully`, TIP_SUCCESS);
         if (onStopSuccess) onStopSuccess();
       } else {
-        openTip(stop_dissolving_neuron_error.error_message, TIP_ERROR);
+        const message = stop_dissolving_neuron_error.error_message;
+        openTip(message === "" ? t`Failed to stop dissolving` : message, TIP_ERROR);
       }
     } else {
       openTip(message ?? t`Failed to stop dissolving`, TIP_ERROR);
