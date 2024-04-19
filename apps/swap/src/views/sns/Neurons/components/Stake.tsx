@@ -1,11 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Button, Grid, Typography, Box, InputAdornment } from "@mui/material";
-import { parseTokenAmount, formatTokenAmount, uint8ArrayToBigInt } from "@icpswap/utils";
-import { claimOrRefreshNeuron, claimOrRefreshNeuronFromAccount } from "@icpswap/hooks";
+import { parseTokenAmount, formatTokenAmount } from "@icpswap/utils";
+import { claimOrRefreshNeuron } from "@icpswap/hooks";
 import { tokenTransfer } from "hooks/token/calls";
 import BigNumber from "bignumber.js";
 import CircularProgress from "@mui/material/CircularProgress";
-import type { NervousSystemParameters } from "@icpswap/types";
 import { useTips, TIP_ERROR, TIP_SUCCESS, useFullscreenLoading } from "hooks/useTips";
 import { Trans, t } from "@lingui/macro";
 import { TokenInfo } from "types/token";
@@ -13,19 +12,17 @@ import { Modal, NumberFilledTextField } from "components/index";
 import MaxButton from "components/MaxButton";
 import { useTokenBalance } from "hooks/token";
 import { useAccountPrincipal } from "store/auth/hooks";
-import { SubAccount } from "@dfinity/ledger-icp";
 
 export interface StakeProps {
   open: boolean;
   onClose: () => void;
   onStakeSuccess?: () => void;
   token: TokenInfo | undefined;
-  neuron_stake: bigint;
   governance_id: string | undefined;
   neuron_id: Uint8Array | number[] | undefined;
 }
 
-export function Stake({ onStakeSuccess, neuron_stake, token, governance_id, neuron_id }: StakeProps) {
+export function Stake({ onStakeSuccess, token, governance_id, neuron_id }: StakeProps) {
   const principal = useAccountPrincipal();
   const [open, setOpen] = useState(false);
   const [openFullscreenLoading, closeFullscreenLoading] = useFullscreenLoading();
@@ -123,7 +120,7 @@ export function Stake({ onStakeSuccess, neuron_stake, token, governance_id, neur
           <Typography>
             {token ? (
               <>
-                <Trans>Fee:</Trans>
+                <Trans>Fee:</Trans>&nbsp;
                 {parseTokenAmount(token.transFee.toString(), token.decimals).toFormat()}&nbsp;
                 {token.symbol}
               </>
