@@ -48,7 +48,17 @@ function FollowNeuron({ neuron, func, neuron_id, governance_id, refreshNeuron }:
         onClick={() => setOpen(!open)}
       >
         <Typography color="text.primary">{func.name}</Typography>
-        <ChevronDown style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", transition: "all 300ms" }} />
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0 5px",
+          }}
+        >
+          <Typography color="text.primary">{following?.length ?? "0"}</Typography>
+          <ChevronDown style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", transition: "all 300ms" }} />
+        </Box>
       </Box>
 
       <Collapse appear={false} in={open}>
