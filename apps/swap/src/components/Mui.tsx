@@ -21,7 +21,10 @@ export { default as Link } from "@mui/material/Link";
 export { default as makeStyles } from "@mui/styles/makeStyles";
 export { default as Tooltip } from "@mui/material/Tooltip";
 export { default as Chip } from "@mui/material/Chip";
+export { default as ButtonBase } from "@mui/material/ButtonBase";
 
 export function useTheme() {
   return useMuiTheme() as Theme;
 }
+
+export type { Theme };
