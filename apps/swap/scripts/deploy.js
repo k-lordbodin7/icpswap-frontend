@@ -2,7 +2,7 @@ const shelljs = require("shelljs");
 const path = require("path");
 
 const identity = process.argv[2];
-const network = process.argv[3] ?? 0;
+const network = process.argv[3] ?? "ic";
 
 function deploy() {
   const pre_deploy_path = path.resolve(__dirname, "./pre-deploy.js");
