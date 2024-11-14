@@ -1,11 +1,10 @@
 import { useState, useMemo } from "react";
 import { Typography, Box, useTheme } from "components/Mui";
 import { BigNumber, isNullArgs, numToPercent } from "@icpswap/utils";
-import { usePositionAPRChartData, usePositionAPRs } from "@icpswap/hooks";
-import type { Null } from "@icpswap/types";
+import { usePositionAPRChartData, usePoolAPRs } from "@icpswap/hooks";
+import { type Null, APRChartTime } from "@icpswap/types";
 import { LineChartAlt, ImageLoading } from "@icpswap/ui";
 import { ReferenceLine } from "recharts";
-import { PositionChartTimes } from "types/swap";
 
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
@@ -17,10 +16,54 @@ dayjs.extend(weekOfYear);
 
 const CHART_HEIGHT = 340;
 
+interface APRLabelProps {
+  apr: string;
+  viewBox: { x: number; y: number; width: number; height: number };
+}
+
+function APRLabel(props: APRLabelProps) {
+  const theme = useTheme();
+
+  const wrapperHeight = 16;
+  const wrapperY = props.viewBox.y - wrapperHeight / 2;
+
+  return (
+    <>
+      <defs>
+        <path
+          id="pool-apr-label"
+          d={`M20 ${wrapperY + wrapperHeight / 2 + 1},60,${wrapperY + wrapperHeight / 2 + 1}`}
+          style={{
+            stroke: "white",
+            fill: "none",
+          }}
+        />
+      </defs>
+
+      <g width={40} height={16}>
+        <rect x="20" y={wrapperY} width={40} height={16} fill={theme.colors.apr} rx="4" />
+        <text
+          fontSize="12px"
+          fontWeight={500}
+          fill={theme.colors.darkLevel1}
+          style={{
+            textAnchor: "middle",
+            dominantBaseline: "middle",
+          }}
+        >
+          <textPath xlinkHref="#pool-apr-label" startOffset="50%">
+            {props.apr}
+          </textPath>
+        </text>
+      </g>
+    </>
+  );
+}
+
 interface PositionFeesChartProps {
   poolId: string | Null;
   positionId: bigint | Null;
-  time: PositionChartTimes;
+  time: APRChartTime;
 }
 
 export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChartProps) {
@@ -29,9 +72,9 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
   const [latestValue, setLatestValue] = useState<number | undefined>();
 
   const { result: positionChartData, loading } = usePositionAPRChartData(poolId, positionId);
-  const { result: aprResult } = usePositionAPRs(poolId);
+  const { result: aprResult } = usePoolAPRs(poolId);
 
-  const formattedPositionValueChartData = useMemo(() => {
+  const formattedChartData = useMemo(() => {
     if (positionChartData) {
       return positionChartData.map((data) => {
         return {
@@ -43,16 +86,13 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
     return [];
   }, [positionChartData]);
 
-  const latestPositionValue =
-    formattedPositionValueChartData.length > 0
-      ? formattedPositionValueChartData[formattedPositionValueChartData.length - 1]
-      : null;
+  const latestPositionValue = formattedChartData.length > 0 ? formattedChartData[formattedChartData.length - 1] : null;
 
   const apr = useMemo(() => {
     if (isNullArgs(aprResult)) return null;
 
-    if (time === PositionChartTimes["24H"]) return aprResult.aprAvg1D;
-    if (time === PositionChartTimes["7D"]) return aprResult.aprAvg7D;
+    if (time === APRChartTime["24H"]) return aprResult.aprAvg1D;
+    if (time === APRChartTime["7D"]) return aprResult.aprAvg7D;
 
     return aprResult.aprAvg30D;
   }, [aprResult, time]);
@@ -60,13 +100,13 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
   const aprY = useMemo(() => {
     if (
       isNullArgs(apr) ||
-      isNullArgs(formattedPositionValueChartData) ||
-      formattedPositionValueChartData.length < 2 ||
+      isNullArgs(formattedChartData) ||
+      formattedChartData.length < 2 ||
       new BigNumber(apr).isEqualTo(0)
     )
       return null;
 
-    const sortedData = [...formattedPositionValueChartData].sort((a, b) => {
+    const sortedData = [...formattedChartData].sort((a, b) => {
       if (a.value < b.value) return 1;
       if (a.value > b.value) return -1;
       return 0;
@@ -75,7 +115,15 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
     const diff = sortedData[0].value - sortedData[sortedData.length - 1].value;
 
     return ((diff - apr) / diff) * CHART_HEIGHT;
-  }, [formattedPositionValueChartData, apr, time]);
+  }, [formattedChartData, apr, time]);
+
+  const lineY = useMemo(() => {
+    return apr
+      ? new BigNumber(apr).isLessThan(1)
+        ? new BigNumber(apr).toFixed(4)
+        : new BigNumber(apr).toFixed(4)
+      : null;
+  }, [apr]);
 
   return (
     <>
@@ -89,12 +137,7 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
             {latestPositionValue ? (
               <>
                 <Typography color="text.primary" fontSize="28px" fontWeight={500} component="div">
-                  {latestValue
-                    ? numToPercent(latestValue, 2)
-                    : numToPercent(
-                        formattedPositionValueChartData[formattedPositionValueChartData.length - 1]?.value,
-                        2,
-                      )}
+                  {latestValue ? numToPercent(latestValue, 2) : numToPercent(latestPositionValue.value, 2)}
                 </Typography>
 
                 <Typography
@@ -104,11 +147,7 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
                     margin: "10px 0 0 0",
                   }}
                 >
-                  {valueLabel ??
-                    dayjs(formattedPositionValueChartData[formattedPositionValueChartData.length - 1]?.time).format(
-                      "MMM D, YYYY HH:mm:ss",
-                    ) ??
-                    ""}
+                  {valueLabel ?? dayjs(latestPositionValue.time).format("MMM D, YYYY HH:mm:ss") ?? ""}
                 </Typography>
               </>
             ) : null}
@@ -119,9 +158,9 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
               margin: "40px 0 0 0",
             }}
           >
-            {formattedPositionValueChartData.length > 0 ? (
+            {formattedChartData.length > 0 ? (
               <LineChartAlt
-                data={formattedPositionValueChartData}
+                data={formattedChartData}
                 setLabel={setValueLabel}
                 minHeight={CHART_HEIGHT}
                 setValue={setLatestValue}
@@ -132,19 +171,15 @@ export function PositionAPRChart({ poolId, time, positionId }: PositionFeesChart
                 yTickFormatter={(val: string) => numToPercent(val, 2)}
                 tipFormat="MMM D, YYYY HH:mm:ss"
                 extraNode={
-                  aprY && apr ? (
+                  aprY && apr && lineY ? (
                     <ReferenceLine
                       stroke={theme.colors.apr}
-                      y={
-                        new BigNumber(apr).isLessThan(1) ? new BigNumber(apr).toFixed(2) : new BigNumber(apr).toFixed(0)
-                      }
+                      y={lineY}
                       label={
-                        <g x="0" y="170">
-                          <rect x="16" y={aprY} width={40} height={16} fill={theme.colors.apr} rx="4" />
-                          <text x="25" y={aprY + 12} fill={theme.colors.darkLevel1} fontSize={12}>
-                            {new BigNumber(apr).isLessThan(0.01) ? numToPercent(apr, 2) : numToPercent(apr, 0)}
-                          </text>
-                        </g>
+                        // @ts-ignore
+                        <APRLabel
+                          apr={new BigNumber(apr).isLessThan(0.01) ? numToPercent(apr, 2) : numToPercent(apr, 2)}
+                        />
                       }
                       strokeDasharray="5 4"
                     />
