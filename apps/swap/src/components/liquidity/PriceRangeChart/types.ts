@@ -1,4 +1,5 @@
 import { Bound } from "constants/mint";
+import { Null } from "@icpswap/types";
 
 export interface ChartEntry {
   activeLiquidity: number;
@@ -53,4 +54,6 @@ export interface LiquidityChartRangeInputProps {
   brushDomain: [number, number] | undefined;
   onBrushDomainChange: (domain: [number, number], mode: string | undefined) => void;
   zoomLevels: ZoomLevels;
+  poolPriceLower: string | number | Null;
+  poolPriceUpper: string | number | Null;
 }
